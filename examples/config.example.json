@@ -1,0 +1,29 @@
+{
+  "oauth": {
+    "redirectUri": "http://127.0.0.1:45891/oauth/callback",
+    "scopes": ["read", "write", "issues:create", "comments:create"]
+  },
+  "workspaces": [
+    {
+      "alias": "linear-workspace-one",
+      "clientId": "your-linear-client-id-for-workspace-one",
+      "clientSecret": "your-linear-client-secret-for-workspace-one",
+      "displayName": "Workspace One",
+      "expectedOrganizationUrlKey": "workspace-one"
+    },
+    {
+      "alias": "linear-workspace-two",
+      "clientId": "your-linear-client-id-for-workspace-two",
+      "clientSecret": "your-linear-client-secret-for-workspace-two",
+      "displayName": "Workspace Two",
+      "expectedOrganizationUrlKey": "workspace-two"
+    },
+    {
+      "alias": "linear-workspace-three",
+      "clientId": "your-linear-client-id-for-workspace-three",
+      "clientSecret": "your-linear-client-secret-for-workspace-three",
+      "displayName": "Workspace Three",
+      "expectedOrganizationUrlKey": "workspace-three"
+    }
+  ]
+}

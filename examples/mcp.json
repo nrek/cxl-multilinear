@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "linear-workspace-one": {
+      "command": "node",
+      "args": [
+        "C:/path/to/cxl-multilinear/dist/cli/index.js",
+        "serve",
+        "--workspace",
+        "linear-workspace-one",
+        "--config",
+        "C:/path/to/cxl-multilinear/examples/config.example.json"
+      ]
+    },
+    "linear-workspace-two": {
+      "command": "node",
+      "args": [
+        "C:/path/to/cxl-multilinear/dist/cli/index.js",
+        "serve",
+        "--workspace",
+        "linear-workspace-two",
+        "--config",
+        "C:/path/to/cxl-multilinear/examples/config.example.json"
+      ]
+    },
+    "linear-workspace-three": {
+      "command": "node",
+      "args": [
+        "C:/path/to/cxl-multilinear/dist/cli/index.js",
+        "serve",
+        "--workspace",
+        "linear-workspace-three",
+        "--config",
+        "C:/path/to/cxl-multilinear/examples/config.example.json"
+      ]
+    }
+  }
+}
