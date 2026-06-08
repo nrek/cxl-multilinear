@@ -22,7 +22,7 @@ The result is explicit, predictable workspace targeting inside Cursor.
 
 ## Current Scope
 
-Version `0.1.0` intentionally mirrors a focused subset of the Linear MCP surface that is useful for planning, triage, and comment workflows:
+Version `0.1.0` intentionally mirrors a focused subset of the Linear MCP surface that is useful for planning, triage, and issue workflow:
 - `get_user`
 - `list_users`
 - `list_teams`
@@ -31,6 +31,9 @@ Version `0.1.0` intentionally mirrors a focused subset of the Linear MCP surface
 - `get_issue`
 - `list_comments`
 - `save_comment`
+- `delete_comment`
+- `list_issue_statuses`
+- `save_issue`
 
 The tool names stay close to the hosted Linear MCP plugin so existing workflows feel familiar.
 

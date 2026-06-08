@@ -95,4 +95,37 @@ export const toolDescriptors = {
       body: z.string().describe("Markdown body"),
     },
   },
+  delete_comment: {
+    description: "Delete a Linear comment by ID",
+    inputSchema: {
+      id: z.string().describe("Comment ID"),
+    },
+  },
+  list_issue_statuses: {
+    description: "List available issue statuses in a Linear team",
+    inputSchema: {
+      team: z.string().describe("Team name or ID"),
+    },
+  },
+  save_issue: {
+    description:
+      'Create or update a Linear issue. If `id` is provided, updates the existing issue; otherwise creates a new one. When creating, `title` and `team` are required. Use `assignee` (not assigneeId) — it accepts a user ID, name, email, or "me".',
+    inputSchema: {
+      id: z.string().optional().describe("Issue ID or identifier (e.g. DEV-123). Omit when creating."),
+      title: z.string().optional().describe("Issue title (required when creating)"),
+      description: z.string().optional().describe("Markdown description"),
+      team: z.string().optional().describe("Team name or ID (required when creating)"),
+      cycle: z.union([z.string(), z.null()]).optional(),
+      milestone: z.string().optional(),
+      priority: z.number().optional().describe("0=None, 1=Urgent, 2=High, 3=Medium, 4=Low"),
+      project: z.string().optional(),
+      state: z.string().optional().describe("State type, name, or ID"),
+      assignee: z.union([z.string(), z.null()]).optional().describe('User ID, name, email, or "me". Null to remove'),
+      delegate: z.union([z.string(), z.null()]).optional(),
+      labels: z.array(z.string()).optional(),
+      dueDate: z.string().optional(),
+      parentId: z.union([z.string(), z.null()]).optional(),
+      estimate: z.number().optional(),
+    },
+  },
 } as const;

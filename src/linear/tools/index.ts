@@ -12,6 +12,11 @@ export function registerLinearTools(server: McpServer, client: LinearWorkspaceCl
   server.registerTool("get_issue", toolDescriptors.get_issue, async (args) => toToolResult(await client.getIssue(args)));
   server.registerTool("list_comments", toolDescriptors.list_comments, async (args) => toToolResult(await client.listComments(args)));
   server.registerTool("save_comment", toolDescriptors.save_comment, async (args) => toToolResult(await client.saveComment(args)));
+  server.registerTool("delete_comment", toolDescriptors.delete_comment, async (args) => toToolResult(await client.deleteComment(args)));
+  server.registerTool("list_issue_statuses", toolDescriptors.list_issue_statuses, async (args) =>
+    toToolResult(await client.listIssueStatuses(args)),
+  );
+  server.registerTool("save_issue", toolDescriptors.save_issue, async (args) => toToolResult(await client.saveIssue(args)));
 }
 
 function toToolResult(payload: unknown) {
