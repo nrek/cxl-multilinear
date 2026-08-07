@@ -1,4 +1,4 @@
-import { ensureFreshAccessToken } from "../auth/oauth.js";
+import { authorizeWorkspaceWithApiKey, authorizationHeader, ensureFreshAccessToken } from "../auth/oauth.js";
 import type { TokenStore, WorkspaceSession } from "../auth/token-store.js";
 import type { OAuthConfig, WorkspaceProfile } from "../config/schema.js";
 
@@ -1184,7 +1184,11 @@ export class LinearWorkspaceClient {
   private async request<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
     let session = await this.tokenStore.get(this.workspace.alias);
     if (!session) {
-      throw new Error(`Workspace "${this.workspace.alias}" has not been authenticated yet. Run the auth command first.`);
+      if (this.workspace.apiKey?.trim()) {
+        session = await authorizeWorkspaceWithApiKey(this.workspace, this.tokenStore);
+      } else {
+        throw new Error(`Workspace "${this.workspace.alias}" has not been authenticated yet. Run the auth command first.`);
+      }
     }
 
     session = await ensureFreshAccessToken(session, this.oauth, this.tokenStore);
@@ -1192,7 +1196,7 @@ export class LinearWorkspaceClient {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${session.accessToken}`,
+        Authorization: authorizationHeader(session.accessToken),
       },
       body: JSON.stringify({ query, variables }),
     });

@@ -43,7 +43,7 @@ Current limitation:
 ## Requirements
 
 - Node `20+`
-- A Linear OAuth application for each workspace you want to connect
+- For each workspace: either a Linear OAuth application **or** a Linear personal API key (`lin_api_…`)
 - Cursor or another MCP client that can launch local stdio MCP servers
 
 ## Quick Start
@@ -55,7 +55,9 @@ npm install
 npm run build
 ```
 
-2. Create one Linear OAuth app per Linear workspace you want to connect.
+2. Create Linear credentials for each workspace you want to connect:
+   - OAuth: one OAuth app per workspace (see below), **or**
+   - Personal API key: create a key in [Linear API settings](https://linear.app/settings/api) while signed into that workspace
 
 3. Run the interactive setup:
 
@@ -70,6 +72,7 @@ npm run auth -- --workspace linear-workspace-one
 npm run auth -- --workspace linear-workspace-two
 ```
 
+For personal API key workspaces, `auth` validates the key against Linear (no browser) and stores a session.
 5. Generate the Cursor MCP snippet:
 
 ```bash
@@ -82,11 +85,39 @@ npm run print-mcp-config
 
 The setup is intentionally split into three parts:
 
-1. Create OAuth apps in Linear
+1. Create OAuth apps and/or personal API keys in Linear
 2. Save local workspace config
 3. Authenticate each workspace and connect Cursor
 
 This separation is important because `cxl-multilinear` should never create or store your secrets in the repo for you.
+
+## Personal API Key Auth (optional)
+
+Use a personal API key when you cannot create or access an OAuth app for a workspace (for example Blind Insight).
+
+In `config.json`, set `apiKey` on that workspace and omit `clientId` / `clientSecret`:
+
+```json
+{
+  "alias": "linear-blind-insight",
+  "apiKey": "lin_api_…",
+  "displayName": "Blind Insight",
+  "expectedOrganizationUrlKey": "blind-insight"
+}
+```
+
+Then run:
+
+```bash
+npm run auth -- --workspace blind-insight
+```
+
+Notes:
+- The key acts as the GraphQL Bearer token (same header as OAuth access tokens)
+- `auth` validates `viewer` + `expectedOrganizationUrlKey` / name before storing the session
+- If MCP starts with `apiKey` in config but no stored session yet, the server bootstraps a session automatically
+- Prefer OAuth for long-lived shared/team setups; API keys are tied to the user who created them
+- Never commit real `apiKey` values
 
 ## Required Linear OAuth App Settings
 
@@ -152,12 +183,12 @@ npm run start-config
 The interactive setup asks for:
 - how many Linear workspaces you want to add
 - the Linear workspace slug for each org
-- the MCP alias for each workspace
-- the workspace-specific `clientId`
-- the workspace-specific `clientSecret`
+- auth mode per workspace: OAuth app **or** personal API key
+- for OAuth: `clientId` and `clientSecret`
+- for API key: the `lin_api_…` personal API key
 - an optional display name
 - an optional stricter organization-name validation
-- confirmation of the OAuth scopes before writing config
+- confirmation of the OAuth scopes when any OAuth workspace is present
 
 Typical aliases look like:
 - `linear-workspace-one`
@@ -182,7 +213,7 @@ npm run auth -- --workspace linear-workspace-two
 npm run auth -- --workspace linear-workspace-three
 ```
 
-This opens the Linear OAuth flow in your browser and stores a session for that workspace alias after approval.
+This opens the Linear OAuth flow in your browser (OAuth workspaces) or validates a personal API key (API key workspaces), then stores a session for that workspace alias.
 
 ### 5. Confirm status
 
@@ -219,8 +250,7 @@ This file contains:
 - shared OAuth settings such as redirect URI and default scopes
 - the configured workspace list
 - each workspace alias
-- each workspace's `clientId`
-- each workspace's `clientSecret`
+- each workspace's `clientId` / `clientSecret` (OAuth) and/or `apiKey` (personal API key)
 
 It is intentionally not stored in the repo.
 
@@ -288,8 +318,9 @@ The runtime config has two top-level sections:
 
 Each workspace profile includes:
 - `alias`: the MCP server name Cursor will use, usually `linear-<workspace-slug>`
-- `clientId`: the OAuth client ID for that Linear workspace
-- `clientSecret`: the OAuth client secret for that Linear workspace
+- `clientId`: the OAuth client ID for that Linear workspace (OAuth mode)
+- `clientSecret`: the OAuth client secret for that Linear workspace (OAuth mode)
+- `apiKey`: optional Linear personal API key (`lin_api_…`); when set, OAuth client credentials are not required for that workspace
 - `displayName`: optional friendly label
 - `expectedOrganizationName`: optional stricter validation against Linear's human-readable org name
 - `expectedOrganizationUrlKey`: the Linear workspace slug, typically the main validation target
@@ -324,7 +355,7 @@ Rules to follow:
 - never commit `.env`
 - never commit your live `config.json`
 - never commit `tokens.json`
-- never paste real `clientSecret` values into examples, docs, issues, or screenshots
+- never paste real `clientSecret` or `apiKey` values into examples, docs, issues, or screenshots
 - review generated `mcp.json` entries before adding them to Cursor
 - use localhost callback URLs unless you intentionally build a remote auth flow
 

@@ -140,37 +140,68 @@ program
         const displayName = await promptText(readline, "Display name", {
           defaultValue: defaultDisplayName,
         });
-        const clientId = await promptText(readline, "OAuth client ID");
-        const clientSecret = await promptText(readline, "OAuth client secret");
-        const expectedOrganizationName = await promptText(readline, "Expected Linear organization name (optional)", {
-          required: false,
-          helpText: "Leave blank to validate by workspace slug only.",
-        });
+        const useApiKey = await promptYesNo(
+          readline,
+          "Authenticate with a Linear personal API key instead of an OAuth app?",
+          false,
+        );
 
-        workspaces.push({
-          alias,
-          ...(displayName ? { displayName } : {}),
-          clientId,
-          clientSecret,
-          expectedOrganizationUrlKey: workspaceSlug,
-          ...(expectedOrganizationName ? { expectedOrganizationName } : {}),
-        });
+        let workspaceProfile: WorkspaceProfile;
+
+        if (useApiKey) {
+          const apiKey = await promptText(readline, "Linear personal API key (lin_api_…)");
+          const expectedOrganizationName = await promptText(readline, "Expected Linear organization name (optional)", {
+            required: false,
+            helpText: "Leave blank to validate by workspace slug only.",
+          });
+
+          workspaceProfile = {
+            alias,
+            ...(displayName ? { displayName } : {}),
+            apiKey,
+            expectedOrganizationUrlKey: workspaceSlug,
+            ...(expectedOrganizationName ? { expectedOrganizationName } : {}),
+          };
+        } else {
+          const clientId = await promptText(readline, "OAuth client ID");
+          const clientSecret = await promptText(readline, "OAuth client secret");
+          const expectedOrganizationName = await promptText(readline, "Expected Linear organization name (optional)", {
+            required: false,
+            helpText: "Leave blank to validate by workspace slug only.",
+          });
+
+          workspaceProfile = {
+            alias,
+            ...(displayName ? { displayName } : {}),
+            clientId,
+            clientSecret,
+            expectedOrganizationUrlKey: workspaceSlug,
+            ...(expectedOrganizationName ? { expectedOrganizationName } : {}),
+          };
+        }
+
+        workspaces.push(workspaceProfile);
       }
 
       console.log("");
       const redirectUri = existing.oauth.redirectUri ?? DEFAULT_REDIRECT_URI;
       const scopes = existing.oauth.scopes?.length ? existing.oauth.scopes : [...DEFAULT_SCOPES];
+      const hasOAuthWorkspace = workspaces.some((workspace) => !workspace.apiKey);
 
-      console.log(`OAuth callback URL used by this tool: ${redirectUri}`);
-      const proceedWithScopes = await promptYesNo(
-        readline,
-        `OAuth scopes required (${scopes.join(",")}), proceed?`,
-        false,
-      );
+      if (hasOAuthWorkspace) {
+        console.log(`OAuth callback URL used by this tool: ${redirectUri}`);
+        const proceedWithScopes = await promptYesNo(
+          readline,
+          `OAuth scopes required (${scopes.join(",")}), proceed?`,
+          false,
+        );
 
-      if (!proceedWithScopes) {
-        console.log("Aborted without changing the config file.");
-        return;
+        if (!proceedWithScopes) {
+          console.log("Aborted without changing the config file.");
+          return;
+        }
+      } else {
+        console.log("All workspaces use personal API keys; OAuth client credentials are not required.");
       }
 
       const nextConfig = {
@@ -191,8 +222,8 @@ program
       console.log(`Config directory: ${runtime.appDir}`);
       console.log(`Token path: ${runtime.tokenPath}`);
       console.log("");
-      console.log("OAuth credential storage:");
-      console.log("- Workspace client IDs and client secrets were written into this config file.");
+      console.log("Credential storage:");
+      console.log("- Workspace OAuth client secrets and/or personal API keys were written into this config file.");
       console.log("");
       console.log("Next steps:");
       for (const workspace of workspaces) {
@@ -209,9 +240,9 @@ program
 
 program
   .command("auth")
-  .description("Authenticate one configured Linear workspace via OAuth.")
+  .description("Authenticate one configured Linear workspace (OAuth browser flow or personal API key).")
   .requiredOption("--workspace <slug>", "Workspace slug to authenticate")
-  .option("--no-open", "Print the auth URL instead of opening the browser")
+  .option("--no-open", "Print the auth URL instead of opening the browser (OAuth only)")
   .action(async (options, command) => {
     const global = command.parent?.optsWithGlobals() as GlobalOptions | undefined;
     loadEnvironment(global?.dotenv);
@@ -219,7 +250,8 @@ program
     const workspace = getWorkspaceByAlias(runtime.workspaces, options.workspace);
     const session = await authorizeWorkspace(workspace, resolveOAuthForWorkspace(workspace, runtime.oauth), new TokenStore(runtime.tokenPath), options.open);
 
-    console.log(`Authenticated ${workspace.alias}`);
+    const method = session.authMethod === "apiKey" ? "personal API key" : "OAuth";
+    console.log(`Authenticated ${workspace.alias} via ${method}`);
     console.log(`Organization: ${session.organizationName}${session.organizationUrlKey ? ` (${session.organizationUrlKey})` : ""}`);
     console.log(`Account: ${session.accountName}${session.accountEmail ? ` <${session.accountEmail}>` : ""}`);
   });
@@ -235,9 +267,15 @@ program
 
     for (const workspace of runtime.workspaces) {
       const session = await tokenStore.get(workspace.alias);
-      console.log(
-        `${workspace.alias}: ${session ? `authenticated as ${session.accountName} for ${session.organizationName}` : "not authenticated"}`,
-      );
+      const configuredAs = workspace.apiKey ? "apiKey" : "oauth";
+      if (session) {
+        const method = session.authMethod ?? "oauth";
+        console.log(
+          `${workspace.alias}: authenticated as ${session.accountName} for ${session.organizationName} (${method}; config=${configuredAs})`,
+        );
+      } else {
+        console.log(`${workspace.alias}: not authenticated (config=${configuredAs})`);
+      }
     }
   });
 
@@ -305,7 +343,7 @@ function resolveCliEntrypoint(): string {
 
 function printLinearQuickAccess(): void {
   console.log("Quick access:");
-  console.log(`- Linear API settings: ${LINEAR_API_SETTINGS_URL}`);
+  console.log(`- Linear API settings (OAuth apps + personal API keys): ${LINEAR_API_SETTINGS_URL}`);
   console.log(`- Create OAuth app: ${LINEAR_NEW_APP_URL}`);
   console.log(`- Linear OAuth docs: ${LINEAR_OAUTH_DOCS_URL}`);
 }

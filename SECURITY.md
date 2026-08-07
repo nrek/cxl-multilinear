@@ -22,6 +22,7 @@ If you are using this project internally, use your normal private security or en
 The following should never be committed to the repository:
 
 - real Linear OAuth `clientSecret` values
+- real Linear personal API keys (`lin_api_…`)
 - real local `config.json` files
 - token files such as `tokens.json`
 - `.env` files containing private values

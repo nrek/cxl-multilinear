@@ -19,11 +19,10 @@
       "expectedOrganizationUrlKey": "workspace-two"
     },
     {
-      "alias": "linear-workspace-three",
-      "clientId": "your-linear-client-id-for-workspace-three",
-      "clientSecret": "your-linear-client-secret-for-workspace-three",
-      "displayName": "Workspace Three",
-      "expectedOrganizationUrlKey": "workspace-three"
+      "alias": "linear-blind-insight",
+      "apiKey": "lin_api_replace_with_personal_api_key",
+      "displayName": "Blind Insight",
+      "expectedOrganizationUrlKey": "blind-insight"
     }
   ]
 }

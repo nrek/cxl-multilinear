@@ -36,14 +36,23 @@ type ViewerPayload = {
   };
 };
 
+/** Personal API keys do not expire via Linear OAuth refresh; treat as long-lived. */
+const API_KEY_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 365 * 10;
+
 export async function authorizeWorkspace(
   workspace: WorkspaceProfile,
   oauth: OAuthConfig,
   tokenStore: TokenStore,
   shouldOpenBrowser = true,
 ): Promise<WorkspaceSession> {
+  if (workspace.apiKey?.trim()) {
+    return authorizeWorkspaceWithApiKey(workspace, tokenStore);
+  }
+
   if (!oauth.clientId || !oauth.clientSecret) {
-    throw new Error(`OAuth credentials are missing for workspace "${workspace.alias}". Add clientId and clientSecret to its config entry.`);
+    throw new Error(
+      `OAuth credentials are missing for workspace "${workspace.alias}". Add clientId and clientSecret, or set apiKey for personal API key auth.`,
+    );
   }
 
   const redirectUrl = new URL(oauth.redirectUri);
@@ -89,6 +98,39 @@ export async function authorizeWorkspace(
     accountId: viewer.viewer.id,
     accountName: viewer.viewer.name,
     authenticatedAt: new Date().toISOString(),
+    authMethod: "oauth",
+    ...(viewer.viewer.organization.urlKey ? { organizationUrlKey: viewer.viewer.organization.urlKey } : {}),
+    ...(viewer.viewer.email ? { accountEmail: viewer.viewer.email } : {}),
+  };
+
+  await tokenStore.set(session);
+  return session;
+}
+
+export async function authorizeWorkspaceWithApiKey(
+  workspace: WorkspaceProfile,
+  tokenStore: TokenStore,
+): Promise<WorkspaceSession> {
+  const apiKey = workspace.apiKey?.trim();
+  if (!apiKey) {
+    throw new Error(`Personal API key is missing for workspace "${workspace.alias}". Add apiKey to its config entry.`);
+  }
+
+  const viewer = await fetchViewer(apiKey);
+  validateWorkspace(viewer, workspace);
+
+  const session: WorkspaceSession = {
+    workspaceAlias: workspace.alias,
+    organizationId: viewer.viewer.organization.id,
+    organizationName: viewer.viewer.organization.name,
+    accessToken: apiKey,
+    tokenType: "Bearer",
+    scope: (workspace.scopes ?? []).join(" "),
+    expiresAt: new Date(Date.now() + API_KEY_SESSION_TTL_MS).toISOString(),
+    accountId: viewer.viewer.id,
+    accountName: viewer.viewer.name,
+    authenticatedAt: new Date().toISOString(),
+    authMethod: "apiKey",
     ...(viewer.viewer.organization.urlKey ? { organizationUrlKey: viewer.viewer.organization.urlKey } : {}),
     ...(viewer.viewer.email ? { accountEmail: viewer.viewer.email } : {}),
   };
@@ -98,6 +140,10 @@ export async function authorizeWorkspace(
 }
 
 export async function ensureFreshAccessToken(session: WorkspaceSession, oauth: OAuthConfig, tokenStore: TokenStore): Promise<WorkspaceSession> {
+  if (session.authMethod === "apiKey" || !session.refreshToken) {
+    return session;
+  }
+
   const expiresAt = new Date(session.expiresAt).getTime();
   if (Number.isNaN(expiresAt) || expiresAt - Date.now() > 5 * 60 * 1000) {
     return session;
@@ -135,6 +181,7 @@ export async function ensureFreshAccessToken(session: WorkspaceSession, oauth: O
     tokenType: token.token_type,
     scope: Array.isArray(token.scope) ? token.scope.join(" ") : token.scope,
     expiresAt: new Date(Date.now() + token.expires_in * 1000).toISOString(),
+    authMethod: "oauth",
   };
 
   await tokenStore.set(updated);
@@ -232,7 +279,7 @@ async function fetchViewer(accessToken: string): Promise<ViewerPayload> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: authorizationHeader(accessToken),
     },
     body: JSON.stringify({
       query: `
@@ -267,6 +314,16 @@ async function fetchViewer(accessToken: string): Promise<ViewerPayload> {
   }
 
   return data.data;
+}
+
+/** Personal API keys use raw Authorization; OAuth tokens use Bearer. */
+export function authorizationHeader(token: string): string {
+  const value = token.trim();
+  if (value.startsWith("lin_api_")) {
+    return value;
+  }
+
+  return `Bearer ${value}`;
 }
 
 function validateWorkspace(viewer: ViewerPayload, workspace: WorkspaceProfile): void {

@@ -1,6 +1,6 @@
 {
   "name": "cxl-multilinear",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Reusable multi-workspace Linear MCP wrapper for Cursor and other MCP clients.",
   "main": "dist/server.js",
   "scripts": {

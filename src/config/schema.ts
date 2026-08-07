@@ -10,6 +10,8 @@ export const workspaceProfileSchema = z.object({
   displayName: z.string().min(1).optional(),
   clientId: z.string().min(1).optional(),
   clientSecret: z.string().min(1).optional(),
+  /** Linear personal API key (`lin_api_…`). When set, OAuth client credentials are not required for this workspace. */
+  apiKey: z.string().min(1).optional(),
   expectedOrganizationName: z.string().min(1).optional(),
   expectedOrganizationUrlKey: z.string().min(1).optional(),
   scopes: z.array(z.string().min(1)).min(1).optional(),
@@ -38,6 +40,11 @@ export const appConfigSchema = z.object({
 export type WorkspaceProfile = z.infer<typeof workspaceProfileSchema>;
 export type OAuthConfig = z.infer<typeof oauthConfigSchema>;
 export type AppConfig = z.infer<typeof appConfigSchema>;
+export type WorkspaceAuthMethod = "oauth" | "apiKey";
+
+export function usesApiKeyAuth(workspace: WorkspaceProfile): boolean {
+  return Boolean(workspace.apiKey?.trim());
+}
 
 export function normalizeWorkspaceProfile(workspace: WorkspaceProfile, oauth: OAuthConfig): WorkspaceProfile {
   return {

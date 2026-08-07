@@ -12,7 +12,7 @@ export type ServerOptions = {
   dotenvPath?: string;
 };
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.2";
 
 export async function startServer(options: ServerOptions): Promise<void> {
   loadEnvironment(options.dotenvPath);

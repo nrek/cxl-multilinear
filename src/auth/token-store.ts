@@ -1,13 +1,16 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import type { WorkspaceAuthMethod } from "../config/schema.js";
+
 export type WorkspaceSession = {
   workspaceAlias: string;
   organizationId: string;
   organizationName: string;
   organizationUrlKey?: string;
   accessToken: string;
-  refreshToken: string;
+  /** Present for OAuth sessions; omitted for personal API key sessions. */
+  refreshToken?: string;
   tokenType: string;
   scope: string;
   expiresAt: string;
@@ -15,6 +18,8 @@ export type WorkspaceSession = {
   accountName: string;
   accountEmail?: string;
   authenticatedAt: string;
+  /** Defaults to oauth when missing (legacy sessions). */
+  authMethod?: WorkspaceAuthMethod;
 };
 
 type TokenStrategy = "auto" | "file" | "keytar";

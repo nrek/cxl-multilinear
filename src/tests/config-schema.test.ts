@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { appConfigSchema, defaultScopes, normalizeWorkspaceProfile } from "../config/schema.js";
+import { appConfigSchema, defaultScopes, normalizeWorkspaceProfile, usesApiKeyAuth } from "../config/schema.js";
 import { getWorkspaceByAlias, resolveOAuthForWorkspace } from "../config/workspaces.js";
 
 test("appConfigSchema applies default oauth values", () => {
@@ -78,6 +78,39 @@ test("resolveOAuthForWorkspace falls back to shared oauth defaults", () => {
   assert.equal(resolved.clientId, "shared-client-id");
   assert.equal(resolved.clientSecret, "shared-client-secret");
   assert.deepEqual(resolved.scopes, [...defaultScopes]);
+});
+
+test("appConfigSchema accepts personal apiKey without OAuth client credentials", () => {
+  const parsed = appConfigSchema.parse({
+    workspaces: [
+      {
+        alias: "linear-blind-insight",
+        apiKey: "lin_api_example_key",
+        expectedOrganizationUrlKey: "blind-insight",
+      },
+    ],
+  });
+
+  assert.equal(parsed.workspaces[0]?.apiKey, "lin_api_example_key");
+  assert.equal(parsed.workspaces[0]?.clientId, undefined);
+  assert.equal(usesApiKeyAuth(parsed.workspaces[0]!), true);
+});
+
+test("usesApiKeyAuth is false when only OAuth credentials are present", () => {
+  assert.equal(
+    usesApiKeyAuth({
+      alias: "linear-example",
+      clientId: "id",
+      clientSecret: "secret",
+    }),
+    false,
+  );
+});
+
+test("authorizationHeader omits Bearer for personal API keys", async () => {
+  const { authorizationHeader } = await import("../auth/oauth.js");
+  assert.equal(authorizationHeader("lin_api_example"), "lin_api_example");
+  assert.equal(authorizationHeader("oauth-access-token"), "Bearer oauth-access-token");
 });
 
 test("getWorkspaceByAlias accepts a workspace slug as shorthand", () => {
